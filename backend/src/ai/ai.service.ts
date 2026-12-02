@@ -70,7 +70,7 @@ export class AiService {
     if (norm.includes('dang ky') || norm.includes('tao tai khoan') || norm.includes('duyet') || norm.includes('dang tin')) {
       return {
         reply:
-          '📝 **Hướng dẫn đăng ký tài khoản & đăng tin trên SVTrọ:**\n1. Bấm nút **Đăng nhập** ở góc trên bên phải → chọn tab **Đăng ký tài khoản**.\n2. Chọn vai trò (**Chủ trọ / Sinh viên / Người lao động**), điền thông tin và **thông tin xác minh** rồi bấm gửi.\n3. Yêu cầu sẽ được chuyển tới **Admin phê duyệt** (để đảm bảo chống tin rác & lừa đảo). Sau khi Admin duyệt, bạn có thể đăng nhập và bấm **+ Đăng tin** (hỗ trợ tải tối đa 5 ảnh thật từ máy tính).',
+          '📝 **Hướng dẫn đăng ký tài khoản & đăng tin trên SVTrọ:**\n1. Bấm nút **Đăng nhập** ở góc trên bên phải:\n   • Chọn tab **👤 ĐK Người thuê**: đăng ký kích hoạt **dùng ngay lập tức** không cần chờ duyệt.\n   • Chọn tab **🏠 ĐK Chủ trọ**: điền thông tin xác minh nhà trọ để **Admin phê duyệt** (chống tin rác & lừa đảo).\n2. Sau khi đăng nhập tài khoản Chủ trọ, bạn vào **🏠 Trang Chủ Trọ** hoặc bấm **+ Đăng tin** (hỗ trợ tải tối đa 5 ảnh thật từ máy tính).',
         suggestedRooms: [],
       };
     }

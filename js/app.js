@@ -1713,9 +1713,15 @@ async function handleLoginSubmit(e) {
 
     authToken = data.accessToken;
     currentUser = data.user;
+    _serverBillingCache = {};
     localStorage.setItem("svtro_token", authToken);
     localStorage.setItem("svtro_user", JSON.stringify(currentUser));
 
+    closeAdminPage();
+    closeLandlordPage();
+    closeTenantPage();
+    closeFavoritesPage();
+    closeModal("dashboard-modal");
     renderAuthHeader();
     closeModal("auth-modal");
     const meta = roleMeta[currentUser.role] || roleMeta.tenant;
@@ -1805,10 +1811,16 @@ async function handleRegisterSubmit(e) {
 function logoutUser() {
   authToken = null;
   currentUser = null;
+  _serverBillingCache = {};
   localStorage.removeItem("svtro_token");
   localStorage.removeItem("svtro_user");
-  renderAuthHeader();
+  closeAdminPage();
+  closeLandlordPage();
+  closeTenantPage();
+  closeFavoritesPage();
   closeModal("dashboard-modal");
+  closeModal("profile-modal");
+  renderAuthHeader();
   showToast("👋 Đã đăng xuất tài khoản!", "info");
 }
 

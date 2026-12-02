@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Post, PostDocument, PostCategory } from './schemas/post.schema';
@@ -109,15 +109,19 @@ export class PostsService implements OnModuleInit {
     if (!Types.ObjectId.isValid(id)) {
       throw new NotFoundException('ID bài viết không hợp lệ');
     }
+    const cleanContent = (comment?.content || '').trim();
+    if (!cleanContent) {
+      throw new BadRequestException('Nội dung bình luận không được để trống');
+    }
     const updated = await this.postModel
       .findByIdAndUpdate(
         id,
         {
           $push: {
             comments: {
-              authorName: comment.authorName || 'Người thuê',
-              authorRole: comment.authorRole || 'tenant',
-              content: comment.content.trim(),
+              authorName: (comment?.authorName || 'Người thuê').trim().slice(0, 60),
+              authorRole: comment?.authorRole || 'tenant',
+              content: cleanContent.slice(0, 1000),
               createdAt: new Date(),
             },
           },

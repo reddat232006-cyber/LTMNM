@@ -26,9 +26,21 @@ export class UsersService {
   }
 
   async updateProfile(id: string, updateData: Partial<User>): Promise<UserDocument> {
-    delete updateData.passwordHash;
-    delete updateData.role; // Không cho tự đổi role
-    const updated = await this.userModel.findByIdAndUpdate(id, updateData, { new: true }).select('-passwordHash').exec();
+    // Chỉ cho phép cập nhật 3 trường an toàn (chống ghi đè role, isActive, approvalStatus)
+    const safeUpdate: Partial<User> = {};
+    if (typeof updateData.fullName === 'string' && updateData.fullName.trim()) {
+      safeUpdate.fullName = updateData.fullName.trim();
+    }
+    if (typeof updateData.phone === 'string' && updateData.phone.trim()) {
+      safeUpdate.phone = updateData.phone.trim();
+    }
+    if (typeof updateData.avatar === 'string') {
+      safeUpdate.avatar = updateData.avatar.trim();
+    }
+    const updated = await this.userModel
+      .findByIdAndUpdate(id, safeUpdate, { new: true })
+      .select('-passwordHash')
+      .exec();
     if (!updated) {
       throw new NotFoundException('Không tìm thấy người dùng');
     }
