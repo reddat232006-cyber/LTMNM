@@ -101,19 +101,46 @@ export class AppointmentsService {
       .exec();
   }
 
-  async findAll(): Promise<AppointmentDocument[]> {
-    return this.appointmentModel.find().sort({ createdAt: -1 }).exec();
+  async findAll(userId?: string, userRole?: string): Promise<AppointmentDocument[]> {
+    if (userRole === 'admin') {
+      return this.appointmentModel.find().sort({ createdAt: -1 }).exec();
+    }
+    if (!userId || !Types.ObjectId.isValid(userId)) return [];
+    const myRooms = await this.roomModel
+      .find({ landlordId: new Types.ObjectId(userId) })
+      .select('_id')
+      .exec();
+    const myRoomIds = myRooms.map((r) => r._id);
+    if (myRoomIds.length === 0) return [];
+    return this.appointmentModel
+      .find({ roomId: { $in: myRoomIds } })
+      .sort({ createdAt: -1 })
+      .exec();
   }
 
-  async updateStatus(id: string, status: AppointmentStatus): Promise<AppointmentDocument> {
-    const appt = await this.appointmentModel.findByIdAndUpdate(
-      id,
-      { status },
-      { new: true },
-    );
+  async updateStatus(
+    id: string,
+    status: AppointmentStatus,
+    userId?: string,
+    userRole?: string,
+  ): Promise<AppointmentDocument> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('ID lịch hẹn không hợp lệ');
+    }
+    const appt = await this.appointmentModel.findById(id).exec();
     if (!appt) {
       throw new NotFoundException('Không tìm thấy lịch hẹn');
     }
-    return appt;
+
+    if (userRole !== 'admin') {
+      const room = await this.roomModel.findById(appt.roomId).exec();
+      const ownerId = room?.landlordId ? String(room.landlordId) : '';
+      if (!userId || !ownerId || ownerId !== String(userId)) {
+        throw new ForbiddenException('Bạn chỉ được xác nhận hoặc hủy lịch hẹn cho phòng của chính mình!');
+      }
+    }
+
+    appt.status = status;
+    return appt.save();
   }
 }

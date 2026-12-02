@@ -20,6 +20,16 @@ function getAuthHeaders() {
   return headers;
 }
 
+// Chống XSS khi hiển thị nội dung do người dùng nhập
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function canManageRooms() {
   return currentUser && (currentUser.role === "admin" || currentUser.role === "landlord");
 }
@@ -2549,11 +2559,11 @@ async function loadRoomReviews(roomId) {
       ${list.map(r => `
         <div class="p-3 rounded-xl border ${r.isScamReport ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'}">
           <div class="flex items-center justify-between mb-1">
-            <span class="font-bold text-slate-800">${r.authorName}</span>
+            <span class="font-bold text-slate-800">${escapeHtml(r.authorName)}</span>
             <span class="text-amber-500 font-bold">${'⭐'.repeat(r.rating || 5)}</span>
           </div>
-          ${r.isScamReport ? `<div class="text-[11px] font-bold text-rose-700 mb-1">🚨 Cảnh báo lừa đảo: ${r.reportReason || 'Nghi ngờ sai sự thật'}</div>` : ""}
-          <p class="text-slate-600 leading-relaxed">${r.comment}</p>
+          ${r.isScamReport ? `<div class="text-[11px] font-bold text-rose-700 mb-1">🚨 Cảnh báo lừa đảo: ${escapeHtml(r.reportReason || 'Nghi ngờ sai sự thật')}</div>` : ""}
+          <p class="text-slate-600 leading-relaxed">${escapeHtml(r.comment)}</p>
         </div>
       `).join("")}
     `;
@@ -3055,11 +3065,11 @@ function appendChatMessage(msg) {
   div.className = `flex flex-col ${isMe ? "items-end" : "items-start"}`;
   div.innerHTML = `
     <div class="flex items-center gap-1.5 mb-0.5 text-[10px] text-slate-500">
-      <span class="font-bold text-slate-700">${msg.senderName}</span>
+      <span class="font-bold text-slate-700">${escapeHtml(msg.senderName)}</span>
       <span class="px-1.5 py-0.2 rounded border ${meta.cls}">${meta.label}</span>
     </div>
     <div class="max-w-[82%] px-3 py-2 rounded-2xl shadow-sm ${isMe ? "bg-blue-600 text-white rounded-tr-sm" : "bg-white text-slate-800 border border-slate-200 rounded-tl-sm"}">
-      ${msg.content}
+      ${escapeHtml(msg.content)}
     </div>
   `;
   box.appendChild(div);
@@ -3077,7 +3087,7 @@ function sendChatMessage(e) {
   const senderRole = currentUser ? currentUser.role : "guest";
 
   if (chatSocket && chatSocket.connected) {
-    chatSocket.emit("sendMessage", { roomId, senderName, senderRole, content });
+    chatSocket.emit("sendMessage", { roomId, senderName, senderRole, content, token: authToken || "" });
     input.value = "";
   } else {
     showToast("❌ WebSocket chưa kết nối tới Backend NestJS!", "info");
@@ -5146,7 +5156,7 @@ async function loadAdminSection(section = "overview") {
         `;
       }
     } else if (section === "issues") {
-      const scamRes = await fetch(`${API_BASE_URL}/reviews/scam-reports`, { headers: getAuthHeaders() });
+      const scamRes = await fetch(`${API_BASE_URL}/reviews/scams`, { headers: getAuthHeaders() });
       const reports = scamRes.ok ? await scamRes.json() : [];
 
       body.innerHTML = `
@@ -5160,9 +5170,9 @@ async function loadAdminSection(section = "overview") {
             return `
               <div class="p-3.5 bg-rose-50 border border-rose-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <div class="font-bold text-rose-700 text-xs">🚨 Báo cáo từ: ${r.authorName} (${r.rating || 1} ⭐)</div>
-                  <div class="font-bold text-slate-900 text-xs mt-0.5">Lý do: ${r.reportReason || "Nghi ngờ lừa đảo / sai thông tin"}</div>
-                  <div class="text-slate-600 text-[11px] mt-0.5">${r.comment || ""}</div>
+                  <div class="font-bold text-rose-700 text-xs">🚨 Báo cáo từ: ${escapeHtml(r.authorName)} (${r.rating || 1} ⭐)</div>
+                  <div class="font-bold text-slate-900 text-xs mt-0.5">Lý do: ${escapeHtml(r.reportReason || "Nghi ngờ lừa đảo / sai thông tin")}</div>
+                  <div class="text-slate-600 text-[11px] mt-0.5">${escapeHtml(r.comment || "")}</div>
                 </div>
                 ${rid ? `
                   <div class="flex items-center gap-1.5 shrink-0">
@@ -5437,8 +5447,8 @@ function renderRoomRequests(list) {
 
         <!-- Nội dung bài viết -->
         <div class="px-4 py-2 space-y-2.5">
-          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${req.title}</h3>
-          ${req.note ? `<p class="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">${req.note}</p>` : ""}
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(req.title)}</h3>
+          ${req.note ? `<p class="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(req.note)}</p>` : ""}
 
           <!-- Thẻ thông tin tóm tắt nhu cầu -->
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
@@ -5530,12 +5540,15 @@ function renderRoomRequests(list) {
 }
 
 function openAddRequestModal() {
-  if (currentUser) {
-    const nameInput = document.getElementById("req-name");
-    const phoneInput = document.getElementById("req-phone");
-    if (nameInput && !nameInput.value) nameInput.value = currentUser.fullName || "";
-    if (phoneInput && !phoneInput.value) phoneInput.value = currentUser.phone || "";
+  if (!currentUser || !authToken) {
+    showToast("🔒 Vui lòng đăng nhập tài khoản để đăng tin tìm phòng trong Group!", "info");
+    openAuthModal("login");
+    return;
   }
+  const nameInput = document.getElementById("req-name");
+  const phoneInput = document.getElementById("req-phone");
+  if (nameInput && !nameInput.value) nameInput.value = currentUser.fullName || "";
+  if (phoneInput && !phoneInput.value) phoneInput.value = currentUser.phone || "";
   const dateInput = document.getElementById("req-movein");
   if (dateInput && !dateInput.value) {
     const today = new Date().toISOString().split("T")[0];
@@ -6154,7 +6167,7 @@ async function loadNotifications() {
               title: stText,
               desc: `${a.roomTitle} • ${a.appointmentDate} (${a.appointmentTime})`,
               time: a.updatedAt || a.createdAt,
-              action: () => openMyAppointmentsModal()
+              action: () => openTenantPage("appointments")
             });
           });
         }

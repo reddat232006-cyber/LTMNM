@@ -4,6 +4,7 @@ import { ChatService } from './chat.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { UserRole } from '../users/schemas/user.schema';
 
 @ApiTags('Chat - Tin nhắn trực tuyến WebSocket')
@@ -15,9 +16,9 @@ export class ChatController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.LANDLORD, UserRole.ADMIN)
-  @ApiOperation({ summary: '[Chủ trọ / Admin] Lấy hộp thư tổng hợp các phòng có khách nhắn tin' })
-  getConversations() {
-    return this.chatService.getConversations();
+  @ApiOperation({ summary: '[Chủ trọ chính chủ / Admin] Lấy hộp thư tin nhắn theo phân quyền' })
+  getConversations(@CurrentUser('sub') userId: string, @CurrentUser('role') userRole: string) {
+    return this.chatService.getConversations(userId, userRole);
   }
 
   @Get('room/:roomId')

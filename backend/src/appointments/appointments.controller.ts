@@ -41,9 +41,9 @@ export class AppointmentsController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.LANDLORD, UserRole.ADMIN)
-  @ApiOperation({ summary: '[Chủ trọ / Admin] Lấy tất cả các lịch hẹn' })
-  findAll() {
-    return this.appointmentsService.findAll();
+  @ApiOperation({ summary: '[Chủ trọ chính chủ / Admin] Lấy danh sách lịch hẹn theo phân quyền' })
+  findAll(@CurrentUser('sub') userId: string, @CurrentUser('role') userRole: string) {
+    return this.appointmentsService.findAll(userId, userRole);
   }
 
   @Patch(':id/cancel')
@@ -62,11 +62,13 @@ export class AppointmentsController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.LANDLORD, UserRole.ADMIN)
-  @ApiOperation({ summary: '[Chủ trọ / Admin] Xác nhận hoặc hủy lịch hẹn' })
+  @ApiOperation({ summary: '[Chủ trọ chính chủ / Admin] Xác nhận hoặc hủy lịch hẹn' })
   updateStatus(
     @Param('id') id: string,
+    @CurrentUser('sub') userId: string,
+    @CurrentUser('role') userRole: string,
     @Body() body: { status: AppointmentStatus },
   ) {
-    return this.appointmentsService.updateStatus(id, body.status);
+    return this.appointmentsService.updateStatus(id, body.status, userId, userRole);
   }
 }

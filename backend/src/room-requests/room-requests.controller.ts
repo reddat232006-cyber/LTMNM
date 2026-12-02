@@ -30,10 +30,18 @@ export class RoomRequestsController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Người thuê đăng tin tìm phòng theo yêu cầu & ngân sách' })
-  create(@Body() body: any, @Req() req: any) {
-    const userId = req.user?.sub || body.tenantId;
-    return this.service.create(body, userId);
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: '[Đã đăng nhập] Người thuê đăng tin tìm phòng theo yêu cầu & ngân sách' })
+  create(
+    @Body() body: any,
+    @CurrentUser('sub') userId: string,
+    @CurrentUser('fullName') fullName: string,
+  ) {
+    return this.service.create(
+      { ...body, tenantName: body.tenantName || fullName || 'Người thuê' },
+      userId,
+    );
   }
 
   @Post(':id/like')
