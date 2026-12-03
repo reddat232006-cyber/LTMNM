@@ -156,4 +156,8 @@ export class UsersService {
     await user.save();
     return { message: 'Đổi mật khẩu thành công!' };
   }
+
+  async setPasswordHash(id: string, passwordHash: string) {
+    await this.userModel.findByIdAndUpdate(id, { passwordHash }).exec();
+  }
 }

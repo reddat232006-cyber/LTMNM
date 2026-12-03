@@ -29,4 +29,11 @@ export class AuthController {
     const userAgent = (req?.headers?.['user-agent'] as string) || 'Web Browser';
     return this.authService.login(loginDto, { ip, userAgent });
   }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Quên mật khẩu: Xác minh Email + SĐT đã đăng ký để đặt lại mật khẩu mới' })
+  async forgotPassword(@Body() body: { email: string; phone: string; newPassword: string }) {
+    return this.authService.resetPassword(body);
+  }
 }

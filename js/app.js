@@ -126,6 +126,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadNotifications();
   setInterval(loadNotifications, 30000);
 
+  // Tự động mở đúng phòng nếu truy cập từ link chia sẻ (?room=<id>)
+  const sharedRoomId = new URLSearchParams(window.location.search).get("room");
+  if (sharedRoomId && rooms.some(r => String(r.id) === String(sharedRoomId))) {
+    setTimeout(() => openRoomModal(sharedRoomId), 300);
+  }
+
   // Đảm bảo bản đồ load đầy đủ mảnh gạch (tile) không bị trắng xám
   setTimeout(() => {
     if (map) map.invalidateSize();
@@ -424,9 +430,27 @@ function updateMapMarkers(displayedRooms) {
   }, 200);
 }
 
-// Hiển thị danh sách card phòng trọ Đà Nẵng
-function renderRooms(roomsToDisplay) {
+let _roomsCurrentPage = 1;
+const ROOMS_PER_PAGE = 9;
+let _lastRenderedRoomsList = [];
+
+function goToRoomsPage(page) {
+  _roomsCurrentPage = page;
+  renderRooms(_lastRenderedRoomsList, false);
+  document.getElementById("rooms-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// Hiển thị danh sách card phòng trọ Đà Nẵng (có phân trang mượt mà)
+function renderRooms(roomsToDisplay, resetPage = true) {
+  _lastRenderedRoomsList = roomsToDisplay || [];
+  if (resetPage) _roomsCurrentPage = 1;
+  const totalPages = Math.max(1, Math.ceil(_lastRenderedRoomsList.length / ROOMS_PER_PAGE));
+  if (_roomsCurrentPage > totalPages) _roomsCurrentPage = totalPages;
+  const startIdx = (_roomsCurrentPage - 1) * ROOMS_PER_PAGE;
+  const pagedRooms = _lastRenderedRoomsList.slice(startIdx, startIdx + ROOMS_PER_PAGE);
+
   const container = document.getElementById("rooms-grid");
+  const pagEl = document.getElementById("rooms-pagination");
   const countBadge = document.getElementById("results-count");
 
   const availableCount = roomsToDisplay.filter(r => r.status === "available").length;
@@ -442,6 +466,7 @@ function renderRooms(roomsToDisplay) {
   if (!container) return;
 
   if (roomsToDisplay.length === 0) {
+    if (pagEl) pagEl.innerHTML = "";
     container.innerHTML = `
       <div class="col-span-full py-16 text-center bg-white rounded-2xl border border-gray-100 shadow-sm">
         <div class="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
@@ -458,7 +483,20 @@ function renderRooms(roomsToDisplay) {
     return;
   }
 
-  container.innerHTML = roomsToDisplay.map(room => {
+  if (pagEl) {
+    if (totalPages <= 1) {
+      pagEl.innerHTML = "";
+    } else {
+      let btns = `<button onclick="goToRoomsPage(${Math.max(1, _roomsCurrentPage - 1)})" ${_roomsCurrentPage === 1 ? "disabled" : ""} class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition">← Trước</button>`;
+      for (let i = 1; i <= totalPages; i++) {
+        btns += `<button onclick="goToRoomsPage(${i})" class="px-3 py-1.5 rounded-xl border transition ${i === _roomsCurrentPage ? "bg-blue-600 text-white border-blue-600 shadow" : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100"}">${i}</button>`;
+      }
+      btns += `<button onclick="goToRoomsPage(${Math.min(totalPages, _roomsCurrentPage + 1)})" ${_roomsCurrentPage === totalPages ? "disabled" : ""} class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition">Tiếp →</button>`;
+      pagEl.innerHTML = btns;
+    }
+  }
+
+  container.innerHTML = pagedRooms.map(room => {
     const isFav = savedFavorites.map(String).includes(String(room.id));
     const isCompared = (typeof compareList !== "undefined") && compareList.includes(String(room.id));
     const isStudio = room.type === "studio";
@@ -854,7 +892,12 @@ function openRoomModal(roomId) {
         </span>
       </div>
 
-      <h2 class="text-xl font-bold text-gray-900 mb-2">${room.title}</h2>
+      <div class="flex items-start justify-between gap-3 mb-2">
+        <h2 class="text-xl font-bold text-gray-900">${escapeHtml(room.title)}</h2>
+        <button onclick="copyRoomShareLink('${room.id}')" class="px-3 py-1.5 bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 rounded-xl text-xs font-bold shrink-0 flex items-center gap-1.5 transition" title="Copy link chia sẻ trực tiếp phòng này">
+          <i class="fa-solid fa-share-nodes"></i> Chia sẻ link
+        </button>
+      </div>
       
       <!-- Box Địa chỉ thực tế + Bản đồ vị trí từng phòng + Chỉ đường Google Maps -->
       <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-4">
@@ -1654,6 +1697,7 @@ function openAuthModal(tab = "login") {
 function switchAuthTab(tab) {
   const loginForm = document.getElementById("login-form");
   const regForm = document.getElementById("register-form");
+  const forgotForm = document.getElementById("forgot-form");
   const loginBtn = document.getElementById("tab-login-btn");
   const regBtn = document.getElementById("tab-register-btn");
   const landlordBtn = document.getElementById("tab-landlord-reg-btn");
@@ -1664,6 +1708,15 @@ function switchAuthTab(tab) {
     b.classList.remove("bg-white", "text-blue-600", "text-amber-600", "shadow-sm");
     b.classList.add("text-slate-600");
   });
+
+  if (tab === "forgot") {
+    loginForm?.classList.add("hidden");
+    regForm?.classList.add("hidden");
+    forgotForm?.classList.remove("hidden");
+    return;
+  }
+
+  forgotForm?.classList.add("hidden");
 
   if (tab === "login") {
     loginForm?.classList.remove("hidden");
@@ -1685,6 +1738,40 @@ function switchAuthTab(tab) {
     regBtn?.classList.remove("text-slate-600");
     toggleRegisterRoleFields();
   }
+}
+
+async function handleForgotSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById("forgot-email").value.trim();
+  const phone = document.getElementById("forgot-phone").value.trim();
+  const newPassword = document.getElementById("forgot-new-pass").value;
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, phone, newPassword })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = Array.isArray(data.message) ? data.message[0] : data.message;
+      showToast(`❌ ${msg || "Không thể đặt lại mật khẩu"}`, "info");
+      return;
+    }
+    document.getElementById("forgot-form").reset();
+    switchAuthTab("login");
+    const loginEmail = document.getElementById("login-email");
+    if (loginEmail) loginEmail.value = email;
+    showToast("🔑 Đặt lại mật khẩu thành công! Bạn hãy đăng nhập bằng mật khẩu mới.", "success");
+  } catch (err) {
+    showToast("❌ Không kết nối được Backend NestJS (port 5000)!", "info");
+  }
+}
+
+function copyRoomShareLink(roomId) {
+  const url = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomId)}`;
+  navigator.clipboard?.writeText(url);
+  showToast("🔗 Đã copy link chia sẻ phòng! Gửi cho bạn bè bấm vào sẽ mở thẳng phòng này.", "success");
 }
 
 function quickFillLogin(email) {

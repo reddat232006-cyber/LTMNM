@@ -19,9 +19,37 @@ async function bootstrap() {
   }
   app.useStaticAssets(uploadsDir, { prefix: '/uploads/' });
 
-  // Cho phép CORS để Frontend có thể gọi API từ bất kỳ port nào (vd 3000, 5500)
+  // Bảo mật HTTP Security Headers chuẩn Production + Rate Limit chống brute-force đăng nhập
+  const authRateMap = new Map<string, { count: number; resetAt: number }>();
+  app.use((req: any, res: any, next: any) => {
+    res.removeHeader('X-Powered-By');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-XSS-Protection', '1; mode=block');
+
+    if (req.url && req.url.startsWith('/api/auth/')) {
+      const ip = String(req.headers['x-forwarded-for'] || req.ip || 'local');
+      const now = Date.now();
+      const entry = authRateMap.get(ip);
+      if (!entry || now > entry.resetAt) {
+        authRateMap.set(ip, { count: 1, resetAt: now + 60_000 });
+      } else {
+        entry.count += 1;
+        if (entry.count > 30) {
+          return res.status(429).json({
+            statusCode: 429,
+            message: 'Quá nhiều yêu cầu đăng nhập/xác thực. Vui lòng thử lại sau 1 phút!',
+          });
+        }
+      }
+    }
+    next();
+  });
+
+  // Cho phép CORS (hỗ trợ cấu hình CORS_ORIGIN trong .env khi triển khai doanh nghiệp)
   app.enableCors({
-    origin: '*',
+    origin: process.env.CORS_ORIGIN || '*',
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });

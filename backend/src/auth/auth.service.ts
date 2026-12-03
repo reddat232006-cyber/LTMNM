@@ -122,4 +122,31 @@ export class AuthService {
       },
     };
   }
+
+  async resetPassword(dto: { email: string; phone: string; newPassword: string }) {
+    const email = (dto.email || '').toLowerCase().trim();
+    const phone = (dto.phone || '').trim();
+    const newPassword = dto.newPassword || '';
+
+    if (!email || !phone) {
+      throw new BadRequestException('Vui lòng nhập đầy đủ Email và Số điện thoại đã đăng ký');
+    }
+    if (newPassword.length < 6) {
+      throw new BadRequestException('Mật khẩu mới phải có ít nhất 6 ký tự');
+    }
+
+    const user = await this.usersService.findByEmail(email);
+    if (!user || user.phone !== phone) {
+      throw new BadRequestException('Email hoặc Số điện thoại không khớp với tài khoản nào trong hệ thống');
+    }
+    if (user.role !== 'admin' && user.isActive === false) {
+      throw new UnauthorizedException('Tài khoản của bạn đang bị tạm khóa, vui lòng liên hệ Admin');
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    const passwordHash = await bcrypt.hash(newPassword, salt);
+    await this.usersService.setPasswordHash(String(user._id), passwordHash);
+
+    return { message: 'Đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.' };
+  }
 }

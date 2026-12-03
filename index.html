@@ -310,6 +310,9 @@
       <div id="rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         <!-- Room cards will be inserted here -->
       </div>
+
+      <!-- Phân trang danh sách phòng -->
+      <div id="rooms-pagination" class="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs font-bold"></div>
     </div>
 
     <!-- 3.4. BANNER DẪN VÀO TRANG GROUP CỘNG ĐỒNG TÌM PHÒNG (KIỂU FACEBOOK) -->
@@ -664,6 +667,12 @@
           <input type="password" id="login-password" required placeholder="••••••" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-blue-500 focus:outline-none">
         </div>
 
+        <div class="flex items-center justify-end">
+          <button type="button" onclick="switchAuthTab('forgot')" class="text-[11px] font-bold text-blue-600 hover:underline">
+            🔑 Quên mật khẩu?
+          </button>
+        </div>
+
         <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl transition shadow-md shadow-blue-500/20 text-sm">
           Đăng nhập
         </button>
@@ -715,6 +724,32 @@
 
         <button id="reg-submit-btn" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl transition shadow-md shadow-emerald-600/20 text-sm flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-user-plus"></i> Đăng ký &amp; Sử dụng ngay
+        </button>
+      </form>
+
+      <!-- Form Quên mật khẩu (Xác minh Email + SĐT để đặt lại mật khẩu mới) -->
+      <form id="forgot-form" onsubmit="handleForgotSubmit(event)" class="space-y-3 text-xs hidden">
+        <div class="bg-blue-500/15 border border-blue-500/40 text-blue-600 rounded-xl p-2.5 text-[11px] leading-relaxed font-semibold">
+          <i class="fa-solid fa-key mr-1"></i>
+          Nhập đúng <strong>Email</strong> và <strong>Số điện thoại đã đăng ký</strong> để đặt lại mật khẩu mới ngay lập tức.
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Email tài khoản *</label>
+          <input type="email" id="forgot-email" required placeholder="VD: nguoithue@svtro.vn" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Số điện thoại đã đăng ký (10 số) *</label>
+          <input type="text" id="forgot-phone" required pattern="[0-9]{10}" placeholder="0914222333" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Mật khẩu mới (tối thiểu 6 ký tự) *</label>
+          <input type="password" id="forgot-new-pass" required minlength="6" placeholder="••••••" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl transition shadow-md shadow-blue-500/20 text-sm">
+          🔑 Xác nhận đặt lại mật khẩu
+        </button>
+        <button type="button" onclick="switchAuthTab('login')" class="w-full py-2 text-slate-500 hover:text-slate-800 font-bold text-xs">
+          ← Quay lại Đăng nhập
         </button>
       </form>
     </div>

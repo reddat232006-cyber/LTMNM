@@ -1,4 +1,4 @@
-import { Controller, Get, Put, Param, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Put, Post, Param, Body, Headers, UseGuards, UnauthorizedException } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { BillingService } from './billing.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -33,5 +33,18 @@ export class BillingController {
     @Body() body: any,
   ) {
     return this.billingService.upsertForRoom(roomId, userId, userRole, body);
+  }
+
+  @Post('webhook/vietqr')
+  @ApiOperation({ summary: '[Webhook Ngân hàng / SePay] Tự động gạch nợ hóa đơn khi khách chuyển khoản VietQR' })
+  handleVietQrWebhook(
+    @Headers('x-webhook-secret') secret: string,
+    @Body() body: { roomId: string; amount?: number; transactionId?: string },
+  ) {
+    const expected = process.env.WEBHOOK_SECRET;
+    if (expected && secret !== expected) {
+      throw new UnauthorizedException('Webhook secret không hợp lệ');
+    }
+    return this.billingService.markPaidByWebhook(body.roomId);
   }
 }

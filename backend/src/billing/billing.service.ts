@@ -71,4 +71,18 @@ export class BillingService {
       })
       .exec();
   }
+
+  async markPaidByWebhook(roomId: string) {
+    if (!Types.ObjectId.isValid(roomId)) {
+      throw new BadRequestException('ID phòng trọ không hợp lệ');
+    }
+    const updated = await this.billingModel
+      .findOneAndUpdate(
+        { roomId: new Types.ObjectId(roomId) },
+        { paymentStatus: 'paid' },
+        { new: true, upsert: true },
+      )
+      .exec();
+    return { message: 'Đã tự động gạch nợ hóa đơn thành công qua VietQR Webhook', billing: updated };
+  }
 }
