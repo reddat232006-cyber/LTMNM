@@ -231,3 +231,12 @@ body.dark-mode .hover\:bg-white:hover {
   background-color: #334155 !important;
   color: #f8fafc !important;
 }
+
+/* Chặn scroll-chaining: cuộn trong Trợ lý AI / Chat / Chuông thông báo không kéo trang nền theo */
+#ai-widget-panel,
+#ai-messages-box,
+#notif-dropdown,
+#notif-list-body,
+#chat-messages-box {
+  overscroll-behavior: contain;
+}
