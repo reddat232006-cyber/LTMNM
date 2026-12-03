@@ -1181,6 +1181,7 @@ function openAddRoomModal() {
 
 // Mở modal Đặt lịch xem phòng
 function openAppointmentModal(roomId, roomTitle) {
+  closeModal("room-detail-modal");
   document.getElementById("appt-room-id").value = roomId;
   document.getElementById("appt-room-title-display").textContent = roomTitle || "Phòng trọ";
   if (currentUser) {
@@ -1248,6 +1249,7 @@ function openReviewModal(roomId, roomTitle) {
     openAuthModal("login");
     return;
   }
+  closeModal("room-detail-modal");
   document.getElementById("review-room-id").value = roomId;
   document.getElementById("review-room-title-display").textContent = roomTitle || "Phòng trọ";
   const authorInput = document.getElementById("review-author-name");
